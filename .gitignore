@@ -1,0 +1,15 @@
+# Virtual environment & cache
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# OS & editor files
+.DS_Store
+.vscode/
+
+# Large dataset & local test artifacts
+dataset/
+incident_*.jpg
+*.pdf
+yolov8n.pt
