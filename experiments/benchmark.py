@@ -87,6 +87,96 @@ def report(cm, output, source):
                                 digits=4, zero_division=0))
     print(f'False positive rate: {fp/(fp+tn):.2%}' if fp+tn else 'False positive rate: undefined')
     print(f'False negative rate: {fn/(tp+fn):.2%}' if tp+fn else 'False negative rate: undefined')
+    metrics = {
+        "source": source,
+        "total_samples": int(cm.sum()),
+        "class_mapping": {
+            "cheating": 0,
+            "non_cheating": 1
+        },
+        "confusion_matrix": cm.tolist(),
+        "classification_report": classification_report(
+            y_true, y_pred,
+            labels=[0, 1],
+            target_names=LABELS,
+            output_dict=True,
+            zero_division=0
+        ),
+        "false_positive_rate": fp / (fp + tn) if fp + tn else None,
+        "false_negative_rate": fn / (tp + fn) if tp + fn else None
+    }
+
+    # Advanced classification evaluation metrics
+    from sklearn.metrics import (
+        balanced_accuracy_score,
+        matthews_corrcoef,
+        cohen_kappa_score
+    )
+
+    advanced_metrics = {
+        "balanced_accuracy": float(
+            balanced_accuracy_score(y_true, y_pred)
+        ),
+        "matthews_correlation_coefficient": float(
+            matthews_corrcoef(y_true, y_pred)
+        ),
+        "cohens_kappa": float(
+            cohen_kappa_score(y_true, y_pred)
+        ),
+        "specificity": float(
+            tn / (tn + fp)
+        ) if tn + fp else None,
+        "negative_predictive_value": float(
+            tn / (tn + fn)
+        ) if tn + fn else None
+    }
+
+    metrics["advanced_metrics"] = advanced_metrics
+
+    print("\\nAdvanced evaluation metrics:")
+
+    for name, value in advanced_metrics.items():
+        label = name.replace("_", " ").title()
+        if value is not None:
+            print(f"{label}: {value:.4f}")
+        else:
+            print(f"{label}: N/A")
+
+    metrics_path = output / "benchmark_metrics.json"
+    metrics_path.write_text(
+        json.dumps(metrics, indent=4),
+        encoding="utf-8"
+    )
+    print(f"Metrics saved to: {metrics_path}")
+
+    # Export per-class evaluation metrics to CSV
+    import csv
+
+    csv_path = output / "benchmark_metrics.csv"
+
+    with csv_path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow([
+            "Class", "Precision", "Recall",
+            "F1 Score", "Support", "Source"
+        ])
+
+        report = metrics["classification_report"]
+
+        for label in [*LABELS, "macro avg", "weighted avg"]:
+            values = report[label]
+            writer.writerow([
+                label,
+                round(values["precision"], 6),
+                round(values["recall"], 6),
+                round(values["f1-score"], 6),
+                int(values["support"]),
+                metrics["source"]
+            ])
+
+    print(f"CSV metrics saved to: {csv_path}")
+
+
     normalized = np.divide(cm, cm.sum(axis=1, keepdims=True),
                            out=np.zeros_like(cm, dtype=float), where=cm.sum(axis=1, keepdims=True)!=0)
     fig, ax = plt.subplots(figsize=(6.6, 5.3), layout='constrained')
