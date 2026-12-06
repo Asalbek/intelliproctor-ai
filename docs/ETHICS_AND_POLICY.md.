@@ -1,0 +1,32 @@
+# AI Ethics, Exam Policy & Privacy Documentation
+
+**Owner:** Fotima — AI Ethics, System Policy & Technical Documentation Lead  
+**Project:** IntelliProctor (Inha University in Tashkent — Artificial Intelligence Fall 2026)
+
+---
+
+## 1. On-Device Privacy & Zero-Retention Policy
+- All inference runs **100% locally** on the student's or classroom's laptop (`MPS` / `CUDA` / `CPU`).
+- No webcam frames, audio, or biometric identifiers are transmitted to external cloud servers.
+- Temporary incident frames are only saved locally if the proctor explicitly presses `[s]` during review.
+
+## 2. Dual-Mode Exam Policy
+1. **Classroom Exam Mode (Multi-Student):**
+   - Simultaneously monitors the primary student and background seated students.
+   - Tolerates natural looking-down posture at textbooks/notebooks/exam sheets (`0.60` background threshold) while flagging lateral head turns (`PEEKING / CHEATING`).
+2. **Remote Exam Mode (Single-Student):**
+   - Enforces a strict single-occupant environment (`UNAUTHORIZED PERSON IN ROOM` if `> 1` person is detected).
+
+## 3. Fairness, Lighting & Glasses Glare Auditing
+- **Eyeglass Glare Immunity:** Pupil-centroid gaze tracking (`src/vision_utils.py`) requires bilateral agreement across both eyes (`avg < 0.38` Left, `avg > 0.62` Right) and a sustained `5/8` frame buffer so screen reflections on clear-frame glasses do not trigger false cheating alerts.
+- **Distance & Aspect-Ratio Invariance:** `crop_aspect_preserved` pads face crops to a square before resizing to `128×128`, preventing geometric distortion across students of different heights or seating distances.
+
+## 4. Honest Built vs. Reused Disclosure
+| Component | Status | Role |
+| :--- | :--- | :--- |
+| `ProctoringCNNv2` (`models/proctoring_cnn.py`) | **Built from scratch** | Core behavioral classifier (`CHEATING` vs `FOCUSED`) |
+| `estimate_pupil_gaze` & `crop_aspect_preserved` (`src/vision_utils.py`) | **Built by team** | Geometric pupil-centroid gaze & square padding |
+| Data Pipeline & Augmentations (`src/data_pipeline.py`) | **Built by team** | Dataset balancing, cleaning, and transforms |
+| `app_webcam.py` & `app_streamlit.py` | **Built by team** | Real-time desktop HUD, Streamlit UI, EMA smoothing |
+| OpenCV Haar Cascades | **Reused (OpenCV)** | Frontal face, profile, and eye region localization |
+| YOLOv8n (`yolov8n.pt`) | **Reused (Optional, `[y]` toggle)** | Handheld `cell phone` & background `person` bounding-box localization only (never classifies cheating) |
