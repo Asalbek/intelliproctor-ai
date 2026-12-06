@@ -87,6 +87,32 @@ def report(cm, output, source):
                                 digits=4, zero_division=0))
     print(f'False positive rate: {fp/(fp+tn):.2%}' if fp+tn else 'False positive rate: undefined')
     print(f'False negative rate: {fn/(tp+fn):.2%}' if tp+fn else 'False negative rate: undefined')
+    metrics = {
+        "source": source,
+        "total_samples": int(cm.sum()),
+        "class_mapping": {
+            "cheating": 0,
+            "non_cheating": 1
+        },
+        "confusion_matrix": cm.tolist(),
+        "classification_report": classification_report(
+            y_true, y_pred,
+            labels=[0, 1],
+            target_names=LABELS,
+            output_dict=True,
+            zero_division=0
+        ),
+        "false_positive_rate": fp / (fp + tn) if fp + tn else None,
+        "false_negative_rate": fn / (tp + fn) if tp + fn else None
+    }
+
+    metrics_path = output / "benchmark_metrics.json"
+    metrics_path.write_text(
+        json.dumps(metrics, indent=4),
+        encoding="utf-8"
+    )
+    print(f"Metrics saved to: {metrics_path}")
+
     normalized = np.divide(cm, cm.sum(axis=1, keepdims=True),
                            out=np.zeros_like(cm, dtype=float), where=cm.sum(axis=1, keepdims=True)!=0)
     fig, ax = plt.subplots(figsize=(6.6, 5.3), layout='constrained')
