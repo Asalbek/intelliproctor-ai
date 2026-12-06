@@ -113,6 +113,34 @@ def report(cm, output, source):
     )
     print(f"Metrics saved to: {metrics_path}")
 
+    # Export per-class evaluation metrics to CSV
+    import csv
+
+    csv_path = output / "benchmark_metrics.csv"
+
+    with csv_path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow([
+            "Class", "Precision", "Recall",
+            "F1 Score", "Support", "Source"
+        ])
+
+        report = metrics["classification_report"]
+
+        for label in [*LABELS, "macro avg", "weighted avg"]:
+            values = report[label]
+            writer.writerow([
+                label,
+                round(values["precision"], 6),
+                round(values["recall"], 6),
+                round(values["f1-score"], 6),
+                int(values["support"]),
+                metrics["source"]
+            ])
+
+    print(f"CSV metrics saved to: {csv_path}")
+
+
     normalized = np.divide(cm, cm.sum(axis=1, keepdims=True),
                            out=np.zeros_like(cm, dtype=float), where=cm.sum(axis=1, keepdims=True)!=0)
     fig, ax = plt.subplots(figsize=(6.6, 5.3), layout='constrained')
