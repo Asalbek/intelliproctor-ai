@@ -106,6 +106,42 @@ def report(cm, output, source):
         "false_negative_rate": fn / (tp + fn) if tp + fn else None
     }
 
+    # Advanced classification evaluation metrics
+    from sklearn.metrics import (
+        balanced_accuracy_score,
+        matthews_corrcoef,
+        cohen_kappa_score
+    )
+
+    advanced_metrics = {
+        "balanced_accuracy": float(
+            balanced_accuracy_score(y_true, y_pred)
+        ),
+        "matthews_correlation_coefficient": float(
+            matthews_corrcoef(y_true, y_pred)
+        ),
+        "cohens_kappa": float(
+            cohen_kappa_score(y_true, y_pred)
+        ),
+        "specificity": float(
+            tn / (tn + fp)
+        ) if tn + fp else None,
+        "negative_predictive_value": float(
+            tn / (tn + fn)
+        ) if tn + fn else None
+    }
+
+    metrics["advanced_metrics"] = advanced_metrics
+
+    print("\\nAdvanced evaluation metrics:")
+
+    for name, value in advanced_metrics.items():
+        label = name.replace("_", " ").title()
+        if value is not None:
+            print(f"{label}: {value:.4f}")
+        else:
+            print(f"{label}: N/A")
+
     metrics_path = output / "benchmark_metrics.json"
     metrics_path.write_text(
         json.dumps(metrics, indent=4),
